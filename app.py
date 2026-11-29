@@ -75,6 +75,23 @@ def create_app():
     def request_too_large(_err):
         return {"error": "Image is too large. Total upload size must be under 25 MB."}, 413
 
+    # Added by Joshua Hall on 11/29/2026 - Display rate limit errors inline
+    @app.errorhandler(429)
+    def rate_limit_exceeded(err):
+        if request.endpoint == "auth.signup":
+            return render_template(
+                'signup.html',
+                error="Too many signup attempts. Please try again later."
+            ), 429
+
+        if request.endpoint == "auth.login":
+            return render_template(
+                'login.html',
+                error="Too many login attempts. Please try again in a minute."
+            ), 429
+
+        return err.get_response()
+
     #sign out users whose account was deactivated while they were logged in, on their next request - jasmine Mark 11/12/26
     @app.before_request
     def sign_out_deactivated_users():
