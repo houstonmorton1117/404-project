@@ -2,6 +2,7 @@
 #Register user and validate login
 from utils.auth_utils import hash_password, verify_password
 from models.admin_model import set_user_active
+from psycopg2.errors import UniqueViolation
 
 #added by jasmine mark 11/12/26
 HAMPTON_EMAIL_DOMAINS = ("@hamptonu.edu", "@my.hamptonu.edu")
@@ -34,9 +35,21 @@ class AuthService:
             db_conn.commit() #Saves changes
             cur.close() #Closes cursor
             return True, "Signup Successful"
+        # Added by Joshua Hall on 11/29/2026 - Handle duplicate registration errors
+        except UniqueViolation as e:
+            db_conn.rollback()
+
+            if e.diag.constraint_name == "users_email_key":
+                return False, "This email address is already associated with an account."
+
+            if e.diag.constraint_name == "users_username_key":
+                return False, "This username is already taken."
+
+            return False, "An account with these details already exists."
+
         except Exception as e:
             print(f"Registration Error: {e}")
-            db_conn.rollback() #If connection fails, all changes are voided to prevent saving partial data
+            db_conn.rollback()
             return False, "Signup Failed"
         
     def validate_login(self, username, password, db_conn):

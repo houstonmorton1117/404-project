@@ -70,6 +70,20 @@ def create_vault_tables():
             ALTER TABLE users
             ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
         """)
+
+        # Added by Joshua Hall on 11/29/2026 - Exempt legacy accounts from email verification
+        cur.execute("""
+            ALTER TABLE users
+            ADD COLUMN IF NOT EXISTS email_verification_exempt BOOLEAN NOT NULL DEFAULT FALSE;
+        """)
+
+        cur.execute("""
+            UPDATE users
+            SET email_verification_exempt = TRUE
+            WHERE created_at < '2026-11-13 00:00:00'
+            AND email_verification_exempt = FALSE;
+        """)
+
         cur.execute("""
             ALTER TABLE users
             ADD COLUMN IF NOT EXISTS verification_code_hash TEXT;

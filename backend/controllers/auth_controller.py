@@ -55,18 +55,23 @@ def login():
                         "<a href='/auth/login'>Back to Login</a>", 403)
 
             if success:
-                # Added by Joshua Hall on 11/14/2026 - Prevent login before email verification
+                # Updated by Joshua Hall on 11/29/2026 - Allow legacy account exemptions
                 cur = conn.cursor()
                 try:
                     cur.execute(
-                        "SELECT email_verified FROM users WHERE username = %s",
+                        """
+                        SELECT email_verified, email_verification_exempt
+                        FROM users WHERE username = %s
+                        """,
                         (user,)
                     )
                     verification_row = cur.fetchone()
                 finally:
                     cur.close()
 
-                if verification_row is None or not verification_row[0]:
+                if verification_row is None or not (
+                    verification_row[0] or verification_row[1]
+                ):
                     return render_template(
                         'login.html',
                         error="Please verify your university email before logging in."
@@ -112,9 +117,9 @@ def login():
                     error="Too many failed login attempts. Your account has been temporarily locked for 3 minutes."
                 ), 429
             return render_template(
-                'login.html',
-                error=f"Invalid Credentials. You have {remaining_attempts} attempt(s) remaining."
-            ), 401
+                    'login.html',
+                    error="Invalid username or password."
+                ), 401
         
         finally:
             conn.close() # always release the connection after success or failure
