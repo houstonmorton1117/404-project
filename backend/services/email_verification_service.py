@@ -17,6 +17,14 @@ def generate_verification_code():
 def send_verification_email(recipient_email, code):
     """Send a six-digit verification code through Gmail SMTP."""
 
+    # Local development fallback when SMTP is not configured
+    if not os.getenv("MAIL_SERVER"):
+        if os.getenv("LOCAL_EMAIL_FALLBACK") == "true":
+            print(f"LOCAL verification code for {recipient_email}: {code}")
+            return True
+
+        raise RuntimeError("Mail server is not configured.")
+
     message = EmailMessage()
     message["Subject"] = "Showtime - Verify Your Email"
     message["From"] = os.getenv("MAIL_USERNAME")

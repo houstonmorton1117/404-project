@@ -67,6 +67,7 @@ DB_USER=your-mac-username
 DB_PASSWORD=
 DB_PORT=5432
 SECRET_KEY=dev
+LOCAL_EMAIL_FALLBACK=true
 STRIPE_SECRET_KEY=sk_test_your-key
 STRIPE_PUBLISHABLE_KEY=pk_test_your-key
 ```
@@ -119,6 +120,7 @@ DB_USER=postgres
 DB_PASSWORD=the-password-from-step-2
 DB_PORT=5432
 SECRET_KEY=dev
+LOCAL_EMAIL_FALLBACK=true
 STRIPE_SECRET_KEY=sk_test_your-key
 STRIPE_PUBLISHABLE_KEY=pk_test_your-key
 ```
@@ -135,7 +137,9 @@ Open **http://127.0.0.1:5000** in your browser. To stop the app, press **Ctrl+C*
 ### After setup
 
 - **Starting the app next time:** open a terminal in the `404-project` folder and run only the last command: `./venv/bin/python app.py` on Mac, or `venv\Scripts\python app.py` on Windows. The database keeps its data between runs.
-- **Signing up** only accepts emails ending in `@hamptonu.edu` or `@my.hamptonu.edu`. Nothing is emailed, so any made-up address at those domains works for testing.
+- **Signing up** only accepts emails ending in `@hamptonu.edu` or `@my.hamptonu.edu`. With `LOCAL_EMAIL_FALLBACK=true` and `MAIL_SERVER` unset, the six-digit verification code appears in the Flask terminal instead of being emailed. Enter this code into the verification popup to complete registration. Made-up university email addresses can be used for local testing.
+- **Email verification:** Verification codes expire after 10 minutes. If Gmail SMTP is configured, verification emails are sent normally.
+- **Email security:** Never enable `LOCAL_EMAIL_FALLBACK` in the production AWS environment. Do not commit `.env` files or email credentials to GitHub.
 - **Each person has their own database.** Accounts and listings you create exist only on your computer.
 - **Don't use `.env.example`.** It still lists `DATABASE_URL`, which no code reads. The app reads `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and `DB_PORT`. Use the `.env` contents above.
 - **Checkout payments** go through Stripe in test mode, so no real money moves. Put the team's Stripe test keys in `STRIPE_SECRET_KEY` and `STRIPE_PUBLISHABLE_KEY` (or make a free Stripe account and copy both test keys from Developers → API keys). Pay with test card `4242 4242 4242 4242`, any future date, any CVC. Without keys, checkout says online payments aren't set up. Only `sk_test_` keys are accepted unless `STRIPE_ALLOW_LIVE_KEYS=true`.
