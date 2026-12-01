@@ -14,6 +14,7 @@ from flask import Flask, render_template_string
 from backend.services.email_verification_service import (
     generate_verification_code,
     verify_email_code,
+    send_verification_email,
 )
 
 from backend.services.login_security_service import (
@@ -259,3 +260,83 @@ def test_auth_rate_limiting(route, allowed_requests):
 
         assert response.status_code == 429
 
+# ---------------------------------------------------------
+# Local email verification fallback
+# ---------------------------------------------------------
+
+# Added by Joshua Hall on 12/01/2026
+# Test local email fallback and normal SMTP behavior.
+
+def test_local_email_fallback(monkeypatch, capsys):
+    """Print verification codes during local development."""
+    monkeypatch.delenv("MAIL_SERVER", raising=False)
+    monkeypatch.setenv("LOCAL_EMAIL_FALLBACK", "true")
+
+    with patch(
+        "backend.services.email_verification_service.smtplib.SMTP"
+    ) as mock_smtp:
+        result = send_verification_email(
+            "test@my.hamptonu.edu",
+            "123456",
+        )
+
+        output = capsys.readouterr().out
+
+        assert result is True
+        assert "123456" in output
+        assert "LOCAL verification code" in output
+        mock_smtp.assert_not_called()
+
+
+def test_missing_mail_server_without_fallback(monkeypatch, capsys):
+    """Reject missing SMTP settings when fallback is disabled."""
+    monkeypatch.delenv("MAIL_SERVER", raising=False)
+    monkeypatch.delenv("LOCAL_EMAIL_FALLBACK", raising=False)
+
+    with pytest.raises(
+        RuntimeError,
+        match="Mail server is not configured."
+    ):
+        send_verification_email(
+            "test@my.hamptonu.edu",
+            "123456",
+        )
+
+    assert "123456" not in capsys.readouterr().out
+
+
+def test_normal_smtp_email_delivery(monkeypatch, capsys):
+    """Use SMTP when mail settings are configured."""
+    monkeypatch.setenv("MAIL_SERVER", "smtp.gmail.com")
+    monkeypatch.setenv("MAIL_PORT", "587")
+    monkeypatch.setenv("MAIL_USERNAME", "test@example.com")
+    monkeypatch.setenv("MAIL_APP_PASSWORD", "test-password")
+    monkeypatch.setenv("LOCAL_EMAIL_FALLBACK", "true")
+
+    with patch(
+        "backend.services.email_verification_service.smtplib.SMTP"
+    ) as mock_smtp:
+
+        server = mock_smtp.return_value.__enter__.return_value
+
+        result = send_verification_email(
+            "test@my.hamptonu.edu",
+            "123456",
+        )
+
+        assert result is True
+
+        mock_smtp.assert_called_once_with(
+            "smtp.gmail.com",
+            587,
+            timeout=15,
+        )
+
+        server.starttls.assert_called_once()
+        server.login.assert_called_once_with(
+            "test@example.com",
+            "test-password",
+        )
+        server.send_message.assert_called_once()
+
+    assert "123456" not in capsys.readouterr().out
