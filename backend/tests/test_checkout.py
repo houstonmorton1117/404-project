@@ -13,7 +13,9 @@ for path in (PROJECT_ROOT, BACKEND_ROOT):
 from app import create_app
 from backend.config.db import get_connection
 
-PASSWORD = "pw12345"
+# Updated 12/1/26 (Kyren Calvin): signup now needs an 8+ character password and email
+# verification, so test users are created already verified via conftest.create_verified_user.
+from backend.tests.conftest import TEST_PASSWORD as PASSWORD, create_verified_user, reset_rate_limits
 BUYER_DETAILS = {
     "first_name": "Test",
     "last_name": "Buyer",
@@ -37,15 +39,14 @@ class TestCheckoutFeature(unittest.TestCase):
             raise unittest.SkipTest("Database not available.")
 
     def setUp(self):
+        reset_rate_limits(self.app)  # login allows 5 attempts/minute
         tag = uuid.uuid4().hex[:8]
         self.seller = f"co_seller_{tag}"
         self.buyer = f"co_buyer_{tag}"
         self.client = self.app.test_client()
 
         for username in (self.seller, self.buyer):
-            self.client.post("/auth/signup", data={
-                "username": username, "password": PASSWORD, "email": f"{username}@hamptonu.edu",
-            })
+            create_verified_user(username)
 
         seller_id = self._query("SELECT id FROM users WHERE username = %s", (self.seller,))[0][0]
         storefront_id = self._query(
