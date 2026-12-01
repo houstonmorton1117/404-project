@@ -2,6 +2,7 @@
 import os
 import sys
 import unittest
+import uuid
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
@@ -12,85 +13,79 @@ for path in (PROJECT_ROOT, BACKEND_ROOT):
 
 from app import create_app
 from backend.config.db import get_connection
+from backend.tests.conftest import TEST_PASSWORD as PASSWORD, create_verified_user, reset_rate_limits
 
 
 class TestWishlistFeature(unittest.TestCase):
+    """
+    Updated 12/1/26 (Kyren Calvin): the app ignores the X-User-Id header and only trusts the
+    login session, so these tests now create their own verified user, storefront and listing,
+    log in through /auth/login, and delete everything afterwards (instead of borrowing the
+    first user/listing in the database, which skipped the tests on an empty database).
+    """
+
     @classmethod
     def setUpClass(cls):
         cls.app = create_app()
         cls.app.config["TESTING"] = True
         cls.app.config["WTF_CSRF_ENABLED"] = False
-        cls.client = cls.app.test_client()
-        cls.user_id, cls.listing_id = cls._resolve_test_ids()
-
-        if cls.user_id is None or cls.listing_id is None:
-            raise unittest.SkipTest("No seeded user or listing data available for wishlist tests.")
-
-    @staticmethod
-    def _resolve_test_ids():
-        conn = get_connection()
-        if conn is None:
-            return None, None
-
-        cur = conn.cursor()
-        try:
-            cur.execute("SELECT id FROM users ORDER BY id LIMIT 1;")
-            user_row = cur.fetchone()
-
-            cur.execute("SELECT id FROM listings WHERE status != 'DELETED' ORDER BY id LIMIT 1;")
-            listing_row = cur.fetchone()
-
-            return (
-                user_row[0] if user_row else None,
-                listing_row[0] if listing_row else None,
-            )
-        finally:
-            cur.close()
-            conn.close()
+        if get_connection() is None:
+            raise unittest.SkipTest("Database not available.")
 
     def setUp(self):
-        self._cleanup_wishlist_item()
+        reset_rate_limits(self.app)  # login allows 5 attempts/minute
+        tag = uuid.uuid4().hex[:8]
+        self.username = f"wl_user_{tag}"
+        self.seller = f"wl_seller_{tag}"
+        self.client = self.app.test_client()
+
+        self.user_id = create_verified_user(self.username)
+        seller_id = create_verified_user(self.seller)
+        storefront_id = self._query(
+            "INSERT INTO storefronts (owner_id, brand_name) VALUES (%s, %s) RETURNING id",
+            (seller_id, f"WL Store {tag}"), commit=True,
+        )[0][0]
+        self.listing_id = self._query(
+            """INSERT INTO listings (storefront_id, title, price, fulfillment_type, quantity_on_hand, status)
+               VALUES (%s, 'WL Hoodie', 30.00, 'IN_STOCK', 5, 'ACTIVE') RETURNING id""",
+            (storefront_id,), commit=True,
+        )[0][0]
+
+        login = self.client.post("/auth/login", data={"username": self.username, "password": PASSWORD})
+        self.assertIn(login.status_code, (200, 302), "test user could not log in")
 
     def tearDown(self):
-        self._cleanup_wishlist_item()
+        # Deleting the users cascades to the storefront, listing and wishlist rows.
+        self._query("DELETE FROM users WHERE username IN (%s, %s)", (self.username, self.seller), commit=True)
 
-    def _cleanup_wishlist_item(self):
+    def _query(self, sql, params=(), commit=False):
         conn = get_connection()
-        if conn is None or self.user_id is None or self.listing_id is None:
-            return
-
         cur = conn.cursor()
         try:
-            cur.execute(
-                "DELETE FROM wishlist WHERE user_id = %s AND listing_id = %s;",
-                (self.user_id, self.listing_id),
-            )
-            conn.commit()
+            cur.execute(sql, params)
+            rows = cur.fetchall() if cur.description else []
+            if commit:
+                conn.commit()
+            return rows
         finally:
             cur.close()
             conn.close()
-
-    def _auth_headers(self):
-        return {"X-User-Id": str(self.user_id)}
 
     def test_add_get_check_and_remove_wishlist_item(self):
         add_response = self.client.post(
             "/api/wishlist",
             json={"listing_id": self.listing_id},
-            headers=self._auth_headers(),
         )
         self.assertEqual(add_response.status_code, 201, add_response.get_data(as_text=True))
 
         check_response = self.client.get(
             f"/api/wishlist/{self.listing_id}/check",
-            headers=self._auth_headers(),
         )
         self.assertEqual(check_response.status_code, 200)
         self.assertTrue(check_response.get_json()["in_wishlist"])
 
         wishlist_response = self.client.get(
             "/api/wishlist",
-            headers=self._auth_headers(),
         )
         self.assertEqual(wishlist_response.status_code, 200, wishlist_response.get_data(as_text=True))
 
@@ -109,13 +104,11 @@ class TestWishlistFeature(unittest.TestCase):
 
         remove_response = self.client.delete(
             f"/api/wishlist/{self.listing_id}",
-            headers=self._auth_headers(),
         )
         self.assertEqual(remove_response.status_code, 200, remove_response.get_data(as_text=True))
 
         final_check_response = self.client.get(
             f"/api/wishlist/{self.listing_id}/check",
-            headers=self._auth_headers(),
         )
         self.assertEqual(final_check_response.status_code, 200)
         self.assertFalse(final_check_response.get_json()["in_wishlist"])
@@ -124,14 +117,12 @@ class TestWishlistFeature(unittest.TestCase):
         first_response = self.client.post(
             "/api/wishlist",
             json={"listing_id": self.listing_id},
-            headers=self._auth_headers(),
         )
         self.assertEqual(first_response.status_code, 201, first_response.get_data(as_text=True))
 
         second_response = self.client.post(
             "/api/wishlist",
             json={"listing_id": self.listing_id},
-            headers=self._auth_headers(),
         )
         self.assertEqual(second_response.status_code, 400, second_response.get_data(as_text=True))
         self.assertIn("already in wishlist", second_response.get_data(as_text=True).lower())

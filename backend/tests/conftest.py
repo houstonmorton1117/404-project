@@ -134,3 +134,49 @@ def fake_stripe(monkeypatch):
     monkeypatch.setattr(stripe.PaymentIntent, "retrieve", fake.retrieve)
     monkeypatch.setattr(stripe.PaymentIntent, "confirm", fake.confirm)
     yield fake
+
+
+# ________________________________________________________
+# Verified test users - added 12/1/26 by Kyren Calvin
+# Signup now needs an 8+ character password and email verification before login.
+# Tests that only need *a* logged-in user call create_verified_user() instead of
+# posting to /auth/signup, then log in with TEST_PASSWORD through the real session.
+# ________________________________________________________
+
+TEST_PASSWORD = "testpass123"  # 8+ characters, meets the signup rule
+
+
+def create_verified_user(username, password=TEST_PASSWORD, email=None):
+    """
+    Creates a user who has already verified their email and returns their id.
+    The password is hashed exactly like signup does, so /auth/login accepts it.
+    The caller deletes the user afterwards (deleting a user cascades to their data).
+    """
+    from backend.config.db import get_connection
+    from backend.utils.auth_utils import hash_password
+
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """INSERT INTO users (username, password, email, email_verified)
+               VALUES (%s, %s, %s, TRUE) RETURNING id""",
+            (username, hash_password(password), email or f"{username}@hamptonu.edu"),
+        )
+        user_id = cur.fetchone()[0]
+        conn.commit()
+        return user_id
+    finally:
+        cur.close()
+        conn.close()
+
+
+def reset_rate_limits(app):
+    """
+    Clears the app's rate-limit counters. Login is limited to 5 attempts per minute
+    per address, and a test class that logs in before every test passes that within
+    seconds. Call this in setUp so each test starts fresh. Rate limiting itself stays
+    on, so test_auth_security.py can still check it.
+    """
+    for limiter in app.extensions.get("limiter", ()):
+        limiter.reset()
