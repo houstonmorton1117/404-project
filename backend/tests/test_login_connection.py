@@ -4,6 +4,11 @@
 #
 # These tests don't need a real database. They replace get_connection() with a
 # fake connection (a MagicMock) and then check that conn.close() was called.
+#
+# Updated 12/1/26 by Kyren Calvin: login now checks account lockout first (Joshua Hall,
+# Iteration 4) and email verification after the password. The fake connection can't answer
+# those like a real database, so each test now says "not locked" and, on success,
+# "email verified". The wrong-password message is now "Invalid username or password."
 
 import os
 import sys
@@ -33,21 +38,27 @@ def test_connection_closes_on_failed_login(client):
     fake_conn = MagicMock()
     #swap in the fake connection and make validate_login report a wrong password
     with patch.object(auth_controller, "get_connection", return_value=fake_conn), \
+         patch.object(auth_controller, "check_login_lockout", return_value=0), \
+         patch.object(auth_controller, "record_failed_login", return_value=4), \
          patch.object(auth_controller.service, "validate_login", return_value=(False, None)):
         response = client.post("/auth/login", data={"username": "someone", "password": "wrong"})
 
     #the login page shows the error, and the connection was closed exactly once
-    assert b"Invalid Credentials" in response.data
+    assert response.status_code == 401
+    assert b"Invalid username or password." in response.data
     fake_conn.close.assert_called_once()
 
 
 def test_connection_closes_on_successful_login(client):
     """Correct password: the connection should still be closed exactly once."""
     fake_conn = MagicMock()
-    # When the route looks up the user's id, the fake database returns 1
-    fake_conn.cursor.return_value.fetchone.return_value = (1,)
+    # The fake database answers the two lookups after the password check, in order:
+    # (email_verified, email_verification_exempt), then the user's id
+    fake_conn.cursor.return_value.fetchone.side_effect = [(True, False), (1,)]
     # Make validate_login succeed and return an empty saved cart
     with patch.object(auth_controller, "get_connection", return_value=fake_conn), \
+         patch.object(auth_controller, "check_login_lockout", return_value=0), \
+         patch.object(auth_controller, "reset_failed_logins"), \
          patch.object(auth_controller.service, "validate_login", return_value=(True, "user")), \
          patch.object(auth_controller.service, "get_user_cart", return_value=[]):
         response = client.post("/auth/login", data={"username": "someone", "password": "right"})
@@ -61,6 +72,7 @@ def test_connection_closes_when_an_error_happens(client):
     fake_conn = MagicMock()
     # Make validate_login crash to simulate a database failure
     with patch.object(auth_controller, "get_connection", return_value=fake_conn), \
+         patch.object(auth_controller, "check_login_lockout", return_value=0), \
          patch.object(auth_controller.service, "validate_login", side_effect=Exception("database error")):
         # In TESTING mode Flask re-raises the error instead of returning a 500 page
         with pytest.raises(Exception):

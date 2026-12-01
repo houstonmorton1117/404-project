@@ -6,6 +6,10 @@ from flask import Flask
 
 from backend.listing_search import listing_search
 
+# Updated 12/1/26 by Kyren Calvin: listing_search.py now joins storefronts/users (Jasmine Mark,
+# 11/14/26) so listings from deactivated owners are hidden, prefixes columns with "l.", and
+# searches the real title column instead of "name". Expected SQL below matches the new query.
+
 
 @pytest.fixture
 def client():
@@ -79,8 +83,8 @@ def test_default_search_returns_formatted_items(client, mock_db):
 
     # Verify default SQL parameters (limit=20, offset=0) and connection cleanup
     sql, params = mock_cursor.execute.call_args[0]
-    assert "ORDER BY created_at DESC, id DESC" in sql
-    assert "WHERE" not in sql
+    assert "ORDER BY l.created_at DESC, l.id DESC" in sql
+    assert "ILIKE" not in sql  # no text filter when nothing was typed
     assert params == [20, 0]
     mock_conn.close.assert_called_once()
 
@@ -106,7 +110,7 @@ def test_search_query_escapes_wildcards_and_truncates(client, mock_db):
     assert res.status_code == 200
 
     sql, params = mock_cursor.execute.call_args[0]
-    assert "WHERE name ILIKE %s" in sql
+    assert "l.title ILIKE %s" in sql
     assert params[0] == "%100\\%\\_wool\\\\coat%"
 
     # Test 100-character truncation
@@ -118,10 +122,10 @@ def test_search_query_escapes_wildcards_and_truncates(client, mock_db):
 @pytest.mark.parametrize(
     "sort_param,expected_order",
     [
-        ("newest", "created_at DESC, id DESC"),
-        ("price_asc", "price ASC NULLS LAST, id ASC"),
-        ("price_desc", "price DESC NULLS LAST, id DESC"),
-        ("DROP TABLE listings;--", "created_at DESC, id DESC"),  # Fallback on invalid sort
+        ("newest", "l.created_at DESC, l.id DESC"),
+        ("price_asc", "l.price ASC NULLS LAST, l.id ASC"),
+        ("price_desc", "l.price DESC NULLS LAST, l.id DESC"),
+        ("DROP TABLE listings;--", "l.created_at DESC, l.id DESC"),  # Fallback on invalid sort
     ],
 )
 def test_sort_whitelist(client, mock_db, sort_param, expected_order):
@@ -167,3 +171,16 @@ def test_connection_closes_on_db_error(client, mock_db):
         client.get("/api/listings")
 
     mock_conn.close.assert_called_once()
+
+
+def test_search_only_shows_live_listings_from_active_owners(client, mock_db):
+    """Added 12/1/26 (Kyren Calvin): deleted/inactive listings and stores whose owner
+    was deactivated by an admin must never appear in search results."""
+    _, mock_cursor = mock_db
+    mock_cursor.fetchall.return_value = []
+
+    client.get("/api/listings?q=hoodie")
+    sql, _ = mock_cursor.execute.call_args[0]
+    assert "JOIN users u ON u.id = s.owner_id" in sql
+    assert "u.is_active = TRUE" in sql
+    assert "l.status IN ('ACTIVE', 'SOLD_OUT')" in sql
