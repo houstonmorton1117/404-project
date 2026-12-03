@@ -19,6 +19,7 @@ from models.wishlist_model import (
     get_wishlist_item_by_id
 )
 from models.listing_model import get_listing_by_id
+from models.storefront_model import get_storefront_by_id
 
 
 class WishlistService:
@@ -31,6 +32,13 @@ class WishlistService:
         # Validate listing exists
         listing = get_listing_by_id(listing_id)
         if not listing:
+            return False, "Listing not found"
+
+        # Astore that's off or whose owner is deactivated is hidden, so its listings can't be wishlisted - Jasmine Mark 12/2/26
+        storefront = get_storefront_by_id(listing["storefront_id"])
+        if (not storefront
+                or storefront.get("is_active") is False
+                or storefront.get("owner_is_active") is False):
             return False, "Listing not found"
 
         # Check if listing is active (allow wishlisting inactive items? For now yes)

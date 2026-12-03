@@ -164,18 +164,23 @@ def signup():
                     'signup.html',
                     error="Account created, but verification setup failed."
                 ), 500
-            # Added by Joshua Hall on 11/14/2026 - Send signup verification email
+            # Updated by Joshua Hall on 12/03/2026
+            # Preserve verification session and allow resend if email delivery fails.
+            session['pending_verification_email'] = email
+
             try:
                 send_verification_email(email, code)
             except Exception as e:
                 print(f"Verification email error: {e}")
                 return render_template(
                     'signup.html',
-                    error="Account created, but the verification email could not be sent."
-                ), 500
-
-            # Updated by Joshua Hall on 11/14/2026 - Show verification popup after signup
-            session['pending_verification_email'] = email
+                    show_verification=True,
+                    verification_error=(
+                        "Your account was created, but the verification "
+                        "email could not be sent. Please wait 60 seconds "
+                        "and request a new code."
+                    )
+                ), 503
 
             return render_template(
                 'signup.html',
@@ -290,10 +295,34 @@ def logout():
     session.clear()
     return redirect(url_for('auth.login'))
 
+def _drop_hidden_sellers_from_session_cart():
+    """Removes items from stores that are off or whose owner is deactivated from the session bag.
+    added by jasmine Mark 12/3/26."""
+    cart = session.get('cart') or []
+    if not cart:
+        return
+    conn = None
+    try:
+        conn = get_connection()
+        visible = service.get_visible_listing_ids(conn, {i.get('id') for i in cart if i.get('id') is not None})
+    except Exception as e:
+        # If the check fails, leave the bag as it is; checkout still refuses hidden sellers' items.
+        print(f"DB Error checking bag items: {e}")
+        return
+    finally:
+        if conn is not None:
+            conn.close()
+    kept = [i for i in cart if i.get('id') in visible]
+    if len(kept) != len(cart):
+        session['cart'] = kept
+        session.modified = True
+
+
 @auth_bp.route('/cart')
 def view_cart():
     if 'cart' not in session:
         session['cart'] = []
+    _drop_hidden_sellers_from_session_cart()
     return render_template('cart.html')
 
 @auth_bp.route('/add_to_cart', methods=['POST'])
@@ -418,6 +447,7 @@ def get_current_session_user():
     
 @auth_bp.route('/cart/json')
 def get_cart_json():
+    _drop_hidden_sellers_from_session_cart()
     return jsonify(session.get('cart', []))
 
 

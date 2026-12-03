@@ -62,15 +62,28 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             const row = document.createElement("div");
             row.style.cssText = "display:flex; justify-content:space-between; margin-bottom:10px; border-bottom:1px solid rgba(184,134,11,0.2); padding-bottom:8px;";
-            row.innerHTML = `
-                <div>
-                    <div style="font-weight:bold; color:#f0f0f0;">${item.name || "Item"}</div>
-                    <div style="color:#888; font-size:0.82rem; margin-top:2px;">
-                        ${item.size ? `Size: ${item.size} &nbsp;|&nbsp; ` : ""}Qty: ${qty}
-                    </div>
-                </div>
-                <span class="gold" style="white-space:nowrap; align-self:center;">$${subtotal.toFixed(2)}</span>
-            `;
+            //editd by rochele- xss fixes
+            const details = document.createElement("div");
+
+            const name = document.createElement("div");
+            name.style.cssText = "font-weight:bold; color:#f0f0f0;";
+            name.textContent = item.name || "Item";
+
+            const info = document.createElement("div");
+            info.style.cssText = "color:#888; font-size:0.82rem; margin-top:2px;";
+            info.textContent = `${item.size ? `Size: ${item.size} | ` : ""}Qty: ${qty}`;
+
+            details.appendChild(name);
+            details.appendChild(info);
+
+            const priceDisplay = document.createElement("span");
+            priceDisplay.className = "gold";
+            priceDisplay.style.cssText = "white-space:nowrap; align-self:center;";
+            priceDisplay.textContent = `$${subtotal.toFixed(2)}`;
+
+            row.appendChild(details);
+            row.appendChild(priceDisplay);
+
             itemsList.appendChild(row);
         });
     }

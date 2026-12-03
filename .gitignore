@@ -17,3 +17,6 @@ ENV/
 
 # Contains real AWS database credentials - never commit
 .ebextensions/
+
+# Images saved locally when S3 isn't set up (also created by the tests)
+static/uploads/

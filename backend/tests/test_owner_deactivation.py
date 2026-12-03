@@ -15,6 +15,7 @@ from app import create_app
 from db import get_connection
 from models.admin_model import set_user_active
 from models.checkout_model import check_listing_availability, OutOfStockError
+from services.auth_services import AuthService
 
 
 @pytest.fixture
@@ -170,3 +171,113 @@ def test_add_to_bag_refuses_item_from_deactivated_owner(client, seller):
         assert "no longer available" in res.get_json()["error"]
     finally:
         run("DELETE FROM users WHERE id = %s", (buyer_id,))
+
+
+# ---- wishlist, following, and bag: hide deactivated sellers everywhere --
+# Added by Jasmine Mark 12/3/26
+
+@pytest.fixture
+def buyer():
+    """A regular user to own the wishlist, follows, and bag. Removed after the test."""
+    unique = uuid.uuid4().hex[:8]
+    user_id = run(
+        "INSERT INTO users (username, password, email) VALUES (%s, %s, %s) RETURNING id",
+        (f"buyer_test_{unique}", "x", f"buyer_test_{unique}@hamptonu.edu"), fetch=True)[0]
+    yield user_id
+    # Deleting the user also removes their wishlist, follows, and bag rows (on delete cascade))
+    run("DELETE FROM users WHERE id = %s", (user_id,))
+
+
+def as_buyer(client, buyer_id):
+    with client.session_transaction() as s:
+        s["user"] = "buyer"
+        s["role"] = "user"
+        s["user_id"] = buyer_id
+
+
+def wishlist_ids(client):
+    return {i["listing_id"] for i in client.get("/api/wishlist").get_json()["wishlist"]}
+
+
+def following_ids(client):
+    return {s["id"] for s in client.get("/api/account/following").get_json()["following"]}
+
+
+def test_wishlist_hides_item_while_owner_deactivated_and_back_after_restore(client, seller, buyer):
+    as_buyer(client, buyer)
+    assert client.post("/api/wishlist", json={"listing_id": seller["listing_id"]}).status_code == 201
+    assert seller["listing_id"] in wishlist_ids(client)
+
+    set_user_active(seller["user_id"], False)
+    assert seller["listing_id"] not in wishlist_ids(client)
+
+    set_user_active(seller["user_id"], True)
+    assert seller["listing_id"] in wishlist_ids(client)
+
+
+def test_wishlist_hides_item_while_store_switched_off(client, seller, buyer):
+    as_buyer(client, buyer)
+    client.post("/api/wishlist", json={"listing_id": seller["listing_id"]})
+
+    run("UPDATE storefronts SET is_active = FALSE WHERE id = %s", (seller["store_id"],))
+    assert seller["listing_id"] not in wishlist_ids(client)
+
+
+def test_cannot_wishlist_listing_from_deactivated_owner(client, seller, buyer):
+    as_buyer(client, buyer)
+    set_user_active(seller["user_id"], False)
+
+    res = client.post("/api/wishlist", json={"listing_id": seller["listing_id"]})
+    assert res.status_code == 400
+    assert res.get_json()["error"] == "Listing not found"
+    assert run("SELECT 1 FROM wishlist WHERE user_id = %s", (buyer,), fetch=True) is None
+
+
+def test_following_hides_store_while_owner_deactivated_and_back_after_restore(client, seller, buyer):
+    as_buyer(client, buyer)
+    assert client.post(f"/api/storefronts/{seller['store_id']}/follow").status_code == 200
+    assert seller["store_id"] in following_ids(client)
+
+    set_user_active(seller["user_id"], False)
+    assert seller["store_id"] not in following_ids(client)
+
+    set_user_active(seller["user_id"], True)
+    assert seller["store_id"] in following_ids(client)
+
+
+def test_cannot_follow_store_of_deactivated_owner(client, seller, buyer):
+    as_buyer(client, buyer)
+    set_user_active(seller["user_id"], False)
+
+    res = client.post(f"/api/storefronts/{seller['store_id']}/follow")
+    assert res.status_code == 404
+    assert run("SELECT 1 FROM storefront_follows WHERE user_id = %s", (buyer,), fetch=True) is None
+
+
+def test_bag_at_login_skips_item_from_deactivated_owner(seller, buyer):
+    run("""INSERT INTO cart_items (user_id, item_id, item_name, price, quantity)
+           VALUES (%s, %s, %s, 25.00, 1)""", (buyer, seller["listing_id"], seller["title"]))
+    service = AuthService()
+
+    conn = get_connection()
+    try:
+        assert [i["id"] for i in service.get_user_cart(conn, buyer)] == [seller["listing_id"]]
+
+        set_user_active(seller["user_id"], False)
+        assert service.get_user_cart(conn, buyer) == []
+
+        # The saved bag row is kept, so the item comes back once the seller is restored
+        set_user_active(seller["user_id"], True)
+        assert [i["id"] for i in service.get_user_cart(conn, buyer)] == [seller["listing_id"]]
+    finally:
+        conn.close()
+
+
+def test_logged_in_bag_drops_item_when_owner_deactivated(client, seller, buyer):
+    as_buyer(client, buyer)
+    assert client.post("/auth/add_to_cart",
+                       data={"item_id": seller["listing_id"], "quantity": 1}).status_code == 200
+    assert [i["id"] for i in client.get("/auth/cart/json").get_json()] == [seller["listing_id"]]
+
+    set_user_active(seller["user_id"], False)
+    assert client.get("/auth/cart/json").get_json() == []

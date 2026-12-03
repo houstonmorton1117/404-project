@@ -33,6 +33,25 @@ document.addEventListener("DOMContentLoaded", async () => {
     let existingImages = [];
     let sizesArray = [];
 
+
+    // XSS protection(rochele): validate image URLs before displaying them
+    const LISTING_IMAGE_FALLBACK = "/static/images/placeholder-storefront.png";
+
+    function getSafeUrl(value, fallback = LISTING_IMAGE_FALLBACK) {
+        if (!value) return fallback;
+
+        try {
+            const url = new URL(String(value), window.location.origin);
+
+            if (url.protocol === "http:" || url.protocol === "https:") {
+                return url.href;
+            }
+        } catch (_error) {}
+
+        return fallback;
+    }
+
+
     if (cancelBtn) {
         cancelBtn.addEventListener("click", () => {
             window.location.href = "/storefronts/dashboard";
@@ -207,17 +226,40 @@ document.addEventListener("DOMContentLoaded", async () => {
         existingImages.forEach((image, index) => {
             const card = document.createElement("div");
             card.className = "existing-image-card";
-            card.innerHTML = `
-                <p class="image-slot-label">${image.is_primary ? "Primary Image" : `Image ${index + 1}`}</p>
-                <img src="${image.image_url}" alt="Listing image ${index + 1}">
-                <div class="existing-image-actions">
-                    <button type="button" class="mini-btn ${image.is_primary ? "is-active" : ""}" data-action="primary" ${image.is_primary || image.is_legacy ? "disabled" : ""}>${image.is_primary ? "Primary" : "Set Primary"}</button>
-                    <button type="button" class="mini-btn is-danger" data-action="remove" ${existingImages.length <= 1 || image.is_legacy ? "disabled" : ""}>Remove</button>
-                </div>
-            `;
 
-            const primaryBtn = card.querySelector('[data-action="primary"]');
-            const removeBtn = card.querySelector('[data-action="remove"]');
+            //edit by rochele- xss cleanup
+           const label = document.createElement("p");
+            label.className = "image-slot-label";
+            label.textContent = image.is_primary ? "Primary Image" : `Image ${index + 1}`;
+
+            const imageElement = document.createElement("img");
+            imageElement.src = getSafeUrl(image.image_url);
+            imageElement.alt = `Listing image ${index + 1}`;
+
+            const actions = document.createElement("div");
+            actions.className = "existing-image-actions";
+
+            const primaryBtn = document.createElement("button");
+            primaryBtn.type = "button";
+            primaryBtn.className = `mini-btn ${image.is_primary ? "is-active" : ""}`;
+            primaryBtn.dataset.action = "primary";
+            primaryBtn.disabled = image.is_primary || image.is_legacy;
+            primaryBtn.textContent = image.is_primary ? "Primary" : "Set Primary";
+
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "mini-btn is-danger";
+            removeBtn.dataset.action = "remove";
+            removeBtn.disabled = existingImages.length <= 1 || image.is_legacy;
+            removeBtn.textContent = "Remove";
+
+            actions.appendChild(primaryBtn);
+            actions.appendChild(removeBtn);
+
+            card.appendChild(label);
+            card.appendChild(imageElement);
+            card.appendChild(actions);
+
 
             if (primaryBtn) {
                 primaryBtn.addEventListener("click", async () => {
