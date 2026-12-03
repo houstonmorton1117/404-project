@@ -57,7 +57,11 @@ def get_followed_storefronts(user_id):
                 SELECT s.id, s.brand_name, s.logo_url, s.bio, f.created_at
                 FROM storefront_follows f
                 JOIN storefronts s ON s.id = f.storefront_id
+                JOIN users u ON u.id = s.owner_id
                 WHERE f.user_id = %s
+                  -- Hide stores that are off or whose owner is deactivated - Jasmine Mark 12/2/26
+                  AND s.is_active = TRUE
+                  AND u.is_active = TRUE
                 ORDER BY f.created_at DESC;
             """, (user_id,))
             rows = cur.fetchall()
