@@ -15,6 +15,7 @@ SORTS = {
     "newest": "l.created_at DESC, l.id DESC",
     "price_asc": "l.price ASC NULLS LAST, l.id ASC",
     "price_desc": "l.price DESC NULLS LAST, l.id DESC",
+    "popular": "(SELECT COUNT(*) FROM wishlist w WHERE w.listing_id = l.id) DESC, l.created_at DESC, l.id DESC",
 }
 
 
@@ -51,7 +52,7 @@ def search_listings():
     # Safe to use an f-string here: `where` and the ORDER BY come from
     # fixed strings above, and all user values are passed as parameters.
     sql = f"""
-        SELECT l.id, l.title AS name, l.price, l.created_at, COUNT(*) OVER() AS total
+        SELECT l.id, l.storefront_id, l.title AS name, l.price, l.created_at, COUNT(*) OVER() AS total
         FROM listings l
         JOIN storefronts s ON s.id = l.storefront_id
         JOIN users u ON u.id = s.owner_id
@@ -72,6 +73,7 @@ def search_listings():
     items = [
         {
             "id": r["id"],
+            "storefront_id": r["storefront_id"],
             "name": r["name"],
             "price": float(r["price"]) if r["price"] is not None else None,
             "created_at": r["created_at"].isoformat(),
