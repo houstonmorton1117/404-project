@@ -1,5 +1,23 @@
 # Dependency Vulnerability Audit
 
+## Final iteration scan: 2026-12-03
+
+**Tool:** pip-audit 2.10.1 (PyPI advisory database), run with `pip-audit -r requirements.txt`.
+**Scope:** the 16 packages in `requirements.txt` plus the 19 packages they pull in (35 total).
+
+### What changed since the last scan
+
+- `Pillow` had been added to `requirements.txt` with no version, so every install pulled whatever Pillow was newest and the scan result could not be trusted to match what was deployed. It is now pinned to `Pillow==13.0.0`, the latest release and the version already in the project venv. Pillow 13 needs Python 3.11 or newer; the project uses Python 3.12+.
+- Every other package was already pinned; Werkzeug 3.1.9 and pytest 9.0.3 from the last scan are unchanged.
+
+### Findings
+
+**No known vulnerabilities found** in any of the 35 packages.
+
+### Verification
+
+- The full test suite (`backend/tests`) was run against a fresh Postgres database, together with the latest `main`: 228 passed, 2 skipped (the load test, which needs `LOAD_TEST_URL`), 0 failed.
+
 ## Beta Release scan: 2026-11-14
 
 **Tool:** pip-audit 2.10.1 (PyPI advisory database), run with `pip-audit -r requirements.txt`.
