@@ -73,15 +73,44 @@ class AuthService:
     def get_user_cart(self, db_conn, user_id): #Retrieves all items from the persistent database for a specific user.
         try:
             cur = db_conn.cursor()
+            # Skips items from stores that are off or whose owner is deactivated - Jasmine Mark 12/1/26.
+            # The rows stay in cart_items so they come back at the next login once the seller is restored.
             cur.execute("""
-                SELECT item_id, item_name, price, quantity, size, id
-                FROM cart_items WHERE user_id = %s
+                SELECT c.item_id, c.item_name, c.price, c.quantity, c.size, c.id
+                FROM cart_items c
+                JOIN listings l ON l.id = c.item_id
+                JOIN storefronts s ON s.id = l.storefront_id
+                JOIN users u ON u.id = s.owner_id
+                WHERE c.user_id = %s
+                  AND s.is_active = TRUE
+                  AND u.is_active = TRUE
+                ORDER BY c.id
             """, (user_id,))
             rows = cur.fetchall()
             return [{'id': r[0], 'name': r[1], 'price': float(r[2]), 'quantity': r[3], 'size': r[4], 'cart_item_id': r[5]} for r in rows]
         except Exception as e:
             print(f"Service Error: Could not fetch cart: {e}")
             return []
+
+    def get_visible_listing_ids(self, db_conn, listing_ids):
+        """Returns the subset of listing_ids whose store is on and whose owner is active.
+        Used to drop hidden sellers' items from a bag already loaded into the session - Jasmine Mark 12/1/26."""
+        if not listing_ids:
+            return set()
+        cur = db_conn.cursor()
+        try:
+            cur.execute("""
+                SELECT l.id
+                FROM listings l
+                JOIN storefronts s ON s.id = l.storefront_id
+                JOIN users u ON u.id = s.owner_id
+                WHERE l.id = ANY(%s)
+                  AND s.is_active = TRUE
+                  AND u.is_active = TRUE
+            """, (list(listing_ids),))
+            return {r[0] for r in cur.fetchall()}
+        finally:
+            cur.close()
 
     def clear_user_cart(self, db_conn, user_id): #Removes all items from the database bag (useful after checkout).
         try:

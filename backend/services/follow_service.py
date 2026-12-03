@@ -15,6 +15,9 @@ def follow_storefront_service(user_id, storefront_id):
     storefront = get_storefront_by_id(storefront_id)
     if not storefront:
         raise Exception("Storefront not found.")
+    #a store that's off or whose owner is deactivated is hidden, so it can't be followed - Jasmine Mark 12/2/26
+    if storefront.get("is_active") is False or storefront.get("owner_is_active") is False:
+        raise Exception("Storefront not found.")
     if storefront["owner_id"] == user_id:
         raise Exception("You can't follow your own storefront.")
     follow_storefront(user_id, storefront_id)

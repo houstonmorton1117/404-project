@@ -74,7 +74,11 @@ def get_wishlist_by_user_id(user_id):
         FROM wishlist w
         JOIN listings l ON w.listing_id = l.id
         JOIN storefronts s ON l.storefront_id = s.id
+        JOIN users u ON u.id = s.owner_id
         WHERE w.user_id = %s AND l.status != 'DELETED'
+          -- Hide items from stores that are off or whose owner is deactivated - Jasmine Mark 12/3/26
+          AND s.is_active = TRUE
+          AND u.is_active = TRUE
         ORDER BY w.added_date DESC;
     """
 
@@ -168,7 +172,11 @@ def get_wishlist_item_by_id(wishlist_id):
         FROM wishlist w
         JOIN listings l ON w.listing_id = l.id
         JOIN storefronts s ON l.storefront_id = s.id
-        WHERE w.id = %s;
+        JOIN users u ON u.id = s.owner_id
+        WHERE w.id = %s AND l.status != 'DELETED'
+          -- hide items from stores that are off or whose owner is deactivated - Jasmine Mark 12/3/26
+          AND s.is_active = TRUE
+          AND u.is_active = TRUE;
     """
 
     cur.execute(query, (wishlist_id,))
