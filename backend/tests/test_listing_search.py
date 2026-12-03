@@ -41,6 +41,7 @@ def test_default_search_returns_formatted_items(client, mock_db):
     mock_cursor.fetchall.return_value = [
         {
             "id": 1,
+            "storefront_id": 7,
             "name": "Vintage Hoodie",
             "price": Decimal("49.99"),
             "created_at": sample_time,
@@ -48,6 +49,7 @@ def test_default_search_returns_formatted_items(client, mock_db):
         },
         {
             "id": 2,
+            "storefront_id": 7,
             "name": "Free Sticker",
             "price": None,  # Tests nullable price handling
             "created_at": sample_time,
@@ -63,12 +65,14 @@ def test_default_search_returns_formatted_items(client, mock_db):
         "items": [
             {
                 "id": 1,
+                "storefront_id": 7,
                 "name": "Vintage Hoodie",
                 "price": 49.99,
                 "created_at": "2026-05-01T12:00:00+00:00",
             },
             {
                 "id": 2,
+                "storefront_id": 7,
                 "name": "Free Sticker",
                 "price": None,
                 "created_at": "2026-05-01T12:00:00+00:00",

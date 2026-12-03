@@ -134,7 +134,33 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/transition.css') }}">
     <script src="{{ url_for('static', filename='js/transition.js') }}" defer></script>
 </head>
+  <script>
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[c]);
+    }
 
+    document.addEventListener("DOMContentLoaded", async () => {
+      const grid = document.getElementById("dropsGrid");
+      const empty = document.getElementById("emptyMessage");
+      try {
+        const res = await fetch("/api/listings?sort=newest&limit=12");
+        if (!res.ok) throw new Error("request failed");
+        const items = (await res.json()).items || [];
+        if (!items.length) return;
+        if (empty) empty.style.display = "none";
+        grid.innerHTML = items.map(item => `
+          <a class="drop-card" href="/storefronts/${Number(item.storefront_id)}">
+            <div class="drop-name">${escapeHTML(item.name)}</div>
+            <div class="drop-price">${item.price === null ? "" : "$" + Number(item.price).toFixed(2)}</div>
+          </a>
+        `).join("");
+      } catch (err) {
+        if (empty) empty.textContent = "Could not load new arrivals right now.";
+      }
+    });
+  </script>
 <body>
   <main class="drops-container">
 
