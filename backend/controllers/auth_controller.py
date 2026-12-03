@@ -164,18 +164,23 @@ def signup():
                     'signup.html',
                     error="Account created, but verification setup failed."
                 ), 500
-            # Added by Joshua Hall on 11/14/2026 - Send signup verification email
+            # Updated by Joshua Hall on 12/03/2026
+            # Preserve verification session and allow resend if email delivery fails.
+            session['pending_verification_email'] = email
+
             try:
                 send_verification_email(email, code)
             except Exception as e:
                 print(f"Verification email error: {e}")
                 return render_template(
                     'signup.html',
-                    error="Account created, but the verification email could not be sent."
-                ), 500
-
-            # Updated by Joshua Hall on 11/14/2026 - Show verification popup after signup
-            session['pending_verification_email'] = email
+                    show_verification=True,
+                    verification_error=(
+                        "Your account was created, but the verification "
+                        "email could not be sent. Please wait 60 seconds "
+                        "and request a new code."
+                    )
+                ), 503
 
             return render_template(
                 'signup.html',
