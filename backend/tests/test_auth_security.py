@@ -340,3 +340,52 @@ def test_normal_smtp_email_delivery(monkeypatch, capsys):
         server.send_message.assert_called_once()
 
     assert "123456" not in capsys.readouterr().out
+
+# ---------------------------------------------------------
+# Signup email failure recovery
+# ---------------------------------------------------------
+
+# Added by Joshua Hall on 12/03/2026
+# Ensure users can recover from failed verification delivery.
+
+def test_signup_email_failure_preserves_session(monkeypatch):
+    """Keep verification available when email delivery fails."""
+    from app import app
+
+    controller = app.view_functions["auth.signup"].__module__
+
+    monkeypatch.setitem(app.config, "WTF_CSRF_ENABLED", False)
+    monkeypatch.setitem(app.config, "RATELIMIT_ENABLED", False)
+
+    email = "resendtest@my.hamptonu.edu"
+    conn = MagicMock()
+
+    with patch(f"{controller}.get_connection", return_value=conn), \
+         patch(f"{controller}.service.register_user",
+               return_value=(True, "Account created")), \
+         patch(f"{controller}.store_verification_code",
+               return_value=True), \
+         patch(f"{controller}.send_verification_email",
+               side_effect=RuntimeError("SMTP unavailable")):
+
+        with app.test_client() as client:
+            response = client.post(
+                "/auth/signup",
+                data={
+                    "username": "resendtest",
+                    "password": "TestPassword123",
+                    "email": email,
+                },
+                environ_overrides={"REMOTE_ADDR": "192.0.2.100"},
+            )
+
+            assert response.status_code == 503
+
+            html = response.get_data(as_text=True)
+
+            assert "verification-overlay active" in html
+            assert "email could not be sent" in html
+            assert "Resend code" in html
+
+            with client.session_transaction() as session:
+                assert session["pending_verification_email"] == email
