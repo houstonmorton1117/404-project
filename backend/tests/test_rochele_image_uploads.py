@@ -14,14 +14,25 @@ sys.path.insert(0, BACKEND)
 os.environ.setdefault("SECRET_KEY", "pytest-secret")
 
 import init_db
-init_db.create_vault_tables = lambda: None
 
-from app import create_app
+# app.py calls create_app() at module level, and create_app() runs the database setup,
+# so the import itself needs it skipped. Put the real function straight back afterwards
+# or test_startup_db_errors.py sees the do-nothing version. - fixed 12/3/26
+_real_create_vault_tables = init_db.create_vault_tables
+init_db.create_vault_tables = lambda: None
+try:
+    from app import create_app
+finally:
+    init_db.create_vault_tables = _real_create_vault_tables
+
 import utils.s3 as s3
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    # Skip the real database setup for this test's app only; monkeypatch restores it after.
+    monkeypatch.setattr(init_db, "create_vault_tables", lambda: None)
+
     app = create_app()
     app.config["TESTING"] = True
     app.config["WTF_CSRF_ENABLED"] = False
