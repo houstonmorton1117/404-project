@@ -140,9 +140,9 @@
     <script src="{{ url_for('static', filename='js/transition.js') }}" defer></script>
 </head>
 <body>
-  <h1>Browse Listings</h1>
-
-  <div class="search-bar">
+  <a href="{{ url_for('storefront_pages_bp.storefront_home_page') }}" class="back-link">&#8249; BACK TO STOREFRONT</a>
+  <h1 class="brand-title"><span class="gold">Show</span>time</h1>
+  <h2 class="section-title">BROWSE LISTINGS</h2>
     <input
       type="text"
       id="search-input"
