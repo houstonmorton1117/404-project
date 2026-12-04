@@ -154,3 +154,51 @@ a { color: inherit; }
     var(--stage-navy) 28px, var(--stage-navy-deep) 42px);
   border-bottom: 3px solid var(--gold);
 }
+/* ---- Dark surfaces everywhere (final release) ---- */
+
+/* Default form controls. :where() has zero specificity, so a page's own input styles still win. */
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=submit], [type=button]), select, textarea) {
+  background-color: var(--navy-deep);
+  color: var(--cream);
+  border: 1px solid var(--gold-dim);
+  border-radius: 6px;
+}
+:where(input, textarea)::placeholder { color: rgba(238, 241, 246, 0.45); }
+
+/* Browser autofill paints inputs light blue - keep them navy */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--navy-deep) inset !important;
+  -webkit-text-fill-color: var(--cream) !important;
+  caret-color: var(--cream);
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* Login / signup / admin login card: navy instead of cream */
+.card-stage {
+  background: linear-gradient(180deg, var(--navy-mid) 0%, var(--navy-deep) 100%);
+  color: var(--cream);
+  border: 1px solid var(--gold-dim);
+}
+.card-stage.ticket-card h2 { color: var(--gold-bright); }
+.card-stage.ticket-card .kicker { background: var(--gold); color: var(--ink); }
+.card-stage .field-group label { color: var(--gold); }
+.card-stage .field-group input {
+  background: var(--stage-navy-deep);
+  color: var(--cream);
+  border-color: var(--gold-dim);
+}
+.card-stage .field-group input:focus { border-color: var(--gold); }
+.card-stage .ticket-divider { border-top-color: var(--gold-dim); }
+.card-stage .footer-links a,
+.card-stage .back-link { color: rgba(238, 241, 246, 0.6); }
+.card-stage .footer-links a:hover,
+.card-stage .back-link:hover { color: var(--gold-bright); }
+.card-stage .admin-btn { color: rgba(238, 241, 246, 0.7); border-color: var(--gold-dim); }
+.card-stage .admin-btn:hover { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+.card-stage .flash-msg { color: var(--cream); border-color: var(--gold-dim); }
+.card-stage .login-error,
+.card-stage .signup-error { color: #ff8a80 !important; }
