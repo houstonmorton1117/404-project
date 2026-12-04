@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Showtime | Hot!</title>
 
-  <link rel="stylesheet"
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
         href="{{ url_for('static', filename='css/storefront.css') }}">
 
   <style>
@@ -78,6 +78,39 @@
       padding: 35px;
       border: 1px solid #b88b19;
       background: rgba(5, 17, 39, 0.9);
+    }
+    .hot-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 140px;
+      padding: 22px;
+      background: rgba(5, 17, 39, 0.9);
+      border: 1px solid #b88b19;
+      border-radius: 12px;
+      text-decoration: none;
+      color: #eef1f6;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .hot-card:hover {
+      transform: translateY(-4px);
+      border-color: #e8ca7c;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .hot-name {
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1.35;
+      margin-bottom: 16px;
+    }
+
+    .hot-price {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.7rem;
+      letter-spacing: 0.05em;
+      color: #e8ca7c;
     }
 
     @media (max-width: 650px) {

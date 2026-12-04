@@ -1,85 +1,138 @@
-#Saffie - Nov 12
 <!DOCTYPE html>
+<!-- Listing search page - Saffie Cherif, Nov 12. Restyled to the Showtime theme for the final release. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Search Listings</title>
-  <!-- Link your existing project CSS if served from /static/ -->
-  <link rel="stylesheet" href="/static/theme.css" />
-  <link rel="stylesheet" href="/static/storefront.css" />
+  <title>Showtime | Browse Listings</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/storefront.css') }}">
   <style>
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 1100px;
-      margin: 2rem auto;
-      padding: 0 1rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 35px 25px 60px;
+      color: #eef1f6;
     }
+
+    .back-link {
+      display: inline-block;
+      color: #e0ad24;
+      border: 1px solid #e0ad24;
+      border-radius: 25px;
+      padding: 10px 20px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .back-link:hover {
+      background: #e0ad24;
+      color: #0b1d3b;
+    }
+
+    .section-title {
+      color: #e0ad24;
+      font-size: 24px;
+      margin: 10px 0 20px;
+    }
+
     .search-bar {
       display: flex;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    .search-bar input {
-      flex: 1;
-      padding: 0.65rem 0.9rem;
-      font-size: 1rem;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-    }
+
+    .search-bar input,
     .search-bar select {
-      padding: 0.65rem 0.9rem;
+      padding: 14px 20px;
       font-size: 1rem;
-      border: 1px solid #ccc;
-      border-radius: 6px;
+      background: #1b2e4e;
+      color: #eef1f6;
+      border: 1px solid #b88b19;
+      border-radius: 30px;
     }
+
+    .search-bar input { flex: 1; }
+    .search-bar input::placeholder { color: #aeb8c9; }
+
     .meta-bar {
-      color: #555;
+      color: #aeb8c9;
       font-size: 0.9rem;
-      margin-bottom: 1rem;
+      margin-bottom: 16px;
     }
+
     .listings-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 22px;
     }
+
     .listing-card {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 1rem;
-      background: #fff;
+      background: rgba(5, 17, 39, 0.9);
+      border: 1px solid #b88b19;
+      border-radius: 12px;
+      padding: 22px;
+      transition: transform 0.2s, border-color 0.2s;
     }
+
+    .listing-card:hover {
+      transform: translateY(-4px);
+      border-color: #e8ca7c;
+    }
+
     .listing-card h3 {
-      margin: 0 0 0.5rem;
+      margin: 0 0 14px;
       font-size: 1.05rem;
-    }
-    .listing-price {
       font-weight: 600;
-      color: #111;
-      margin: 0 0 0.4rem;
+      color: #eef1f6;
     }
+
+    .listing-price {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.7rem;
+      letter-spacing: 0.05em;
+      color: #e8ca7c;
+      margin: 0 0 6px;
+    }
+
     .listing-date {
       font-size: 0.8rem;
-      color: #718096;
+      color: #aeb8c9;
       margin: 0;
     }
+
     .pagination {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 1rem;
-      margin-top: 2rem;
+      gap: 16px;
+      margin-top: 32px;
+      color: #eef1f6;
     }
+
     .pagination button {
-      padding: 0.5rem 1rem;
-      border: 1px solid #ccc;
-      background: #fff;
-      border-radius: 6px;
+      padding: 10px 20px;
+      border: 1px solid #e0ad24;
+      background: transparent;
+      color: #e0ad24;
+      border-radius: 25px;
+      font-weight: bold;
       cursor: pointer;
     }
+
+    .pagination button:hover:not(:disabled) {
+      background: #e0ad24;
+      color: #0b1d3b;
+    }
+
     .pagination button:disabled {
-      opacity: 0.45;
+      opacity: 0.4;
       cursor: not-allowed;
+    }
+
+    @media (max-width: 650px) {
+      .search-bar { flex-direction: column; }
     }
   </style>
     <!-- Curtain-reveal page transition - added 11/14/26 -->
@@ -87,9 +140,9 @@
     <script src="{{ url_for('static', filename='js/transition.js') }}" defer></script>
 </head>
 <body>
-  <h1>Browse Listings</h1>
-
-  <div class="search-bar">
+  <a href="{{ url_for('storefront_pages_bp.storefront_home_page') }}" class="back-link">&#8249; BACK TO STOREFRONT</a>
+  <h1 class="brand-title"><span class="gold">Show</span>time</h1>
+  <h2 class="section-title">BROWSE LISTINGS</h2>
     <input
       type="text"
       id="search-input"
