@@ -283,16 +283,16 @@
                 errorMessage.textContent = result.message;
 
                 if (result.success) {
-                    errorMessage.style.color = '#2e7d32';
+                    errorMessage.style.color = '#81c784';
                     inputs.forEach(input => input.value = '');
                     inputs[0].focus();
                 } else {
-                    errorMessage.style.color = '#c62828';
+                    errorMessage.style.color = '#ff8a80';
                 }
             } catch (error) {
                 const errorMessage = document.getElementById('verificationError');
                 errorMessage.hidden = false;
-                errorMessage.style.color = '#c62828';
+                errorMessage.style.color = '#ff8a80';
                 errorMessage.textContent = 'Unable to resend code. Please try again.';
             }
         });
