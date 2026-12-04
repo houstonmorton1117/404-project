@@ -40,7 +40,7 @@ def search_listings():
 
     params = []
     # Only listed items from stores whose owner is active
-    conditions = ["l.status IN ('ACTIVE', 'SOLD_OUT')", "u.is_active = TRUE"]
+    conditions = ["l.status IN ('ACTIVE', 'SOLD_OUT')", "u.is_active = TRUE", "s.is_active = TRUE"]
     if q:
         escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         conditions.append("l.title ILIKE %s") #bug fix: column is title, not name - updated by Jasmine Mark 11/14/26
