@@ -1,0 +1,60 @@
+<!-- Shared side menu and top bar for the shop pages (Explore Brands, All Categories,
+     New Drops, Hot) so they match the storefront home page. Set `current` before including
+     this file to highlight the page in the menu. - Obi Achebe 12/11/26 -->
+<div id="navOverlay" class="nav-overlay"></div>
+
+<aside id="navPane" class="nav-pane">
+  <div class="nav-top">
+    <a href="{{ url_for('storefront_pages_bp.create_storefront_page') }}">
+      <button class="create-btn">Create Storefront</button>
+    </a>
+    <a href="{{ url_for('create_listing') }}">
+      <button class="create-btn">Create Listing</button>
+    </a>
+    <a href="/my-storefront">
+      <button class="create-btn my-storefront-btn">My Storefront</button>
+    </a>
+    <hr class="nav-divider">
+  </div>
+
+  <div class="nav-section">
+    <a href="{{ url_for('storefront_pages_bp.storefront_home_page') }}" class="nav-item">Storefronts <span>→</span></a>
+    <a href="{{ url_for('storefront_pages_bp.explore_brands_page') }}" class="nav-item{% if current == 'explore' %} current{% endif %}">Explore Brands <span>→</span></a>
+    <a href="{{ url_for('storefront_pages_bp.all_categories_page') }}" class="nav-item{% if current == 'categories' %} current{% endif %}">All Categories <span>→</span></a>
+    <a href="{{ url_for('storefront_pages_bp.new_drops_page') }}" class="nav-item{% if current == 'new' %} current{% endif %}">New Drops <span>→</span></a>
+    <a href="{{ url_for('storefront_pages_bp.hot_page') }}" class="nav-item{% if current == 'hot' %} current{% endif %}">Hot! <span>→</span></a>
+  </div>
+
+  <div class="nav-section more">
+    <p class="nav-heading">More from Showtime</p>
+    <a href="{{ url_for('storefront_pages_bp.about_page') }}" class="nav-subitem">About</a>
+    <a href="{{ url_for('returns_bp.returns_page') }}" class="nav-subitem">Returns</a>
+    <a href="{{ url_for('storefront_pages_bp.sitemap_page') }}" class="nav-subitem">Sitemap</a>
+  </div>
+</aside>
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" aria-label="Open navigation menu">
+    <span class="menu-line"></span>
+    <span class="menu-line"></span>
+    <span class="menu-line"></span>
+  </button>
+
+  <div class="topbar-actions">
+    <a href="{{ url_for('auth.view_cart') }}" class="icon-btn bag-btn" aria-label="View shopping bag" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">
+      <svg viewBox="0 0 24 24" class="topbar-svg" aria-hidden="true">
+        <path d="M6 8h12l-1 11H7L6 8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </a>
+
+    <a href="{{ url_for('auth.account') }}" class="profile-btn" aria-label="View account" style="text-decoration: none; display: flex; align-items: center; justify-content: center;">
+      <div class="profile-avatar">
+        <svg viewBox="0 0 24 24" class="profile-svg" aria-hidden="true">
+          <circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M5 19a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </a>
+  </div>
+</header>

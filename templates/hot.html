@@ -1,5 +1,7 @@
-
 <!DOCTYPE html>
+<!-- Hot - rebuilt by Obi Achebe 12/11/26 to match the storefront home page:
+     same menu, top bar and search, with product cards (photo, brand, price) ranked by how
+     many shoppers wishlisted them, and pagination. listing_feed.js loads them from /api/listings. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -7,193 +9,38 @@
   <title>Showtime | Hot!</title>
 
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
-        href="{{ url_for('static', filename='css/storefront.css') }}">
-
-  <style>
-    .hot-container {
-      max-width: 1200px;
-      margin: 35px auto;
-      padding: 0 25px 60px;
-      color: white;
-    }
-
-    .back-link {
-      display: inline-block;
-      color: #e0ad24;
-      border: 1px solid #e0ad24;
-      border-radius: 25px;
-      padding: 10px 20px;
-      text-decoration: none;
-      font-weight: bold;
-      margin-bottom: 20px;
-    }
-
-    .back-link:hover {
-      background: #e0ad24;
-      color: #0b1d3b;
-    }
-
-    .hot-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      margin-bottom: 35px;
-    }
-
-    .hot-heading {
-      font-size: clamp(28px, 4vw, 46px);
-      font-weight: 800;
-      font-style: italic;
-    }
-
-    .hot-intro {
-      background: rgba(5, 17, 39, 0.9);
-      border: 1px solid #b88b19;
-      padding: 30px;
-      margin-bottom: 35px;
-    }
-
-    .hot-intro h2,
-    .section-title {
-      color: #e0ad24;
-      font-size: 24px;
-      margin-bottom: 12px;
-    }
-
-    .hot-intro p {
-      color: #e0e4ed;
-      line-height: 1.6;
-    }
-
-    .hot-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 22px;
-    }
-
-    .empty-message {
-      color: #cbd3e0;
-      text-align: center;
-      padding: 35px;
-      border: 1px solid #b88b19;
-      background: rgba(5, 17, 39, 0.9);
-    }
-    .hot-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 140px;
-      padding: 22px;
-      background: rgba(5, 17, 39, 0.9);
-      border: 1px solid #b88b19;
-      border-radius: 12px;
-      text-decoration: none;
-      color: #eef1f6;
-      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-    }
-
-    .hot-card:hover {
-      transform: translateY(-4px);
-      border-color: #e8ca7c;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-    }
-
-    .hot-name {
-      font-size: 1.05rem;
-      font-weight: 600;
-      line-height: 1.35;
-      margin-bottom: 16px;
-    }
-
-    .hot-price {
-      font-family: 'Bebas Neue', sans-serif;
-      font-size: 1.7rem;
-      letter-spacing: 0.05em;
-      color: #e8ca7c;
-    }
-
-    @media (max-width: 650px) {
-      .hot-header {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .hot-intro {
-        padding: 20px;
-      }
-    }
-  </style>
-    <!-- Curtain-reveal page transition - added 11/14/26 -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/transition.css') }}">
-    <script src="{{ url_for('static', filename='js/transition.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/storefront.css') }}">
+  <!-- Curtain-reveal page transition - added 11/14/26 -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/transition.css') }}">
+  <script src="{{ url_for('static', filename='js/transition.js') }}" defer></script>
 </head>
-  <script>
-    function escapeHTML(value) {
-      return String(value ?? "").replace(/[&<>"']/g, c => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      })[c]);
-    }
 
-    document.addEventListener("DOMContentLoaded", async () => {
-      const grid = document.getElementById("hotGrid");
-      const empty = document.getElementById("emptyMessage");
-      try {
-        const res = await fetch("/api/listings?sort=popular&limit=12");
-        if (!res.ok) throw new Error("request failed");
-        const items = (await res.json()).items || [];
-        if (!items.length) return;
-        if (empty) empty.style.display = "none";
-        grid.innerHTML = items.map(item => `
-          <a class="hot-card" href="/storefronts/${Number(item.storefront_id)}">
-            <div class="hot-name">${escapeHTML(item.name)}</div>
-            <div class="hot-price">${item.price === null ? "" : "$" + Number(item.price).toFixed(2)}</div>
-          </a>
-        `).join("");
-      } catch (err) {
-        if (empty) empty.textContent = "Could not load trending items right now.";
-      }
-    });
-  </script>
 <body>
-  <main class="hot-container">
+  {% set current = 'hot' %}
+  {% include 'partials/shop_nav.html' %}
 
-    <a href="{{ url_for('storefront_pages_bp.storefront_home_page') }}"
-       class="back-link">
-      &#8249; BACK TO STOREFRONT
-    </a>
+  <section class="logo-search-section">
+    <h1 class="brand-title"><span class="gold">Show</span>time</h1>
+    <p class="brand-subtitle">Fashion Marketplace</p>
+    <p class="page-eyebrow">Hot!</p>
+    <p class="page-intro">What’s trending on campus right now, ranked by how many shoppers saved it.</p>
 
-    <div class="hot-header">
-      <div>
-        <h1 class="brand-title">
-          <span class="gold">Show</span>time
-        </h1>
-        <p class="brand-subtitle">Fashion Marketplace</p>
-      </div>
-
-      <h2 class="hot-heading">Hot! 🔥</h2>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search what’s hot">
     </div>
+  </section>
 
-    <section class="hot-intro">
-      <h2>TRENDING ON SHOWTIME</h2>
-      <p>
-        Discover what's catching everyone's attention on campus.
-        Explore popular styles, standout brands, and the fashion
-        trends making waves across Hampton University.
-      </p>
-    </section>
+  <main class="page-content">
+    <section class="listing-grid" id="listingGrid" data-sort="popular" data-badge="rank"></section>
 
-    <section>
-      <h2 class="section-title">WHAT'S HOT RIGHT NOW</h2>
-
-      <div class="hot-grid" id="hotGrid"></div>
-
-      <p class="empty-message" id="emptyMessage">
-        Trending products will appear here as the Showtime
-        community discovers and shops student-owned brands.
-      </p>
-    </section>
-
+    <div class="pagination">
+      <button type="button" class="page-btn" id="prevPageBtn" disabled>Previous</button>
+      <span class="page-indicator" id="pageIndicator">Page 1</span>
+      <button type="button" class="page-btn" id="nextPageBtn" disabled>Next</button>
+    </div>
   </main>
+
+  <script src="{{ url_for('static', filename='js/listing_feed.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/page_nav.js') }}"></script>
 </body>
 </html>

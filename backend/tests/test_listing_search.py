@@ -45,6 +45,8 @@ def test_default_search_returns_formatted_items(client, mock_db):
             "name": "Vintage Hoodie",
             "price": Decimal("49.99"),
             "created_at": sample_time,
+            "storefront_name": "Hampton Hoodie Club",
+            "image_url": "/static/uploads/listings/hoodie.png",
             "total": 2,
         },
         {
@@ -69,13 +71,18 @@ def test_default_search_returns_formatted_items(client, mock_db):
                 "name": "Vintage Hoodie",
                 "price": 49.99,
                 "created_at": "2026-05-01T12:00:00+00:00",
+                "storefront_name": "Hampton Hoodie Club",
+                "image_url": "/static/uploads/listings/hoodie.png",
             },
             {
+                # No storefront_name or image_url in the row: both come back as None
                 "id": 2,
                 "storefront_id": 7,
                 "name": "Free Sticker",
                 "price": None,
                 "created_at": "2026-05-01T12:00:00+00:00",
+                "storefront_name": None,
+                "image_url": None,
             },
         ],
         "total": 2,

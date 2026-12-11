@@ -1,5 +1,7 @@
-
 <!DOCTYPE html>
+<!-- All Categories - rebuilt by Obi Achebe 12/11/26 to match the storefront home page:
+     same menu, top bar and search, with one card per category that opens the storefront
+     page filtered to it. Each card shows how many brands are in that category. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -7,156 +9,34 @@
   <title>Showtime | All Categories</title>
 
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
-        href="{{ url_for('static', filename='css/storefront.css') }}">
-
-  <style>
-    .categories-container {
-      max-width: 1200px;
-      margin: 35px auto;
-      padding: 0 25px 60px;
-      color: white;
-    }
-
-    .back-link {
-      display: inline-block;
-      color: #e0ad24;
-      border: 1px solid #e0ad24;
-      border-radius: 25px;
-      padding: 10px 20px;
-      text-decoration: none;
-      font-weight: bold;
-      margin-bottom: 20px;
-    }
-
-    .back-link:hover {
-      background: #e0ad24;
-      color: #0b1d3b;
-    }
-
-    .categories-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      margin-bottom: 35px;
-    }
-
-    .categories-heading {
-      font-size: clamp(28px, 4vw, 46px);
-      font-weight: 800;
-      font-style: italic;
-      color: white;
-    }
-
-    .categories-intro {
-      background: rgba(5, 17, 39, 0.9);
-      border: 1px solid #b88b19;
-      padding: 30px;
-      margin-bottom: 35px;
-    }
-
-    .categories-intro h2 {
-      color: #e0ad24;
-      font-size: 24px;
-      margin-bottom: 12px;
-    }
-
-    .categories-intro p {
-      color: #e0e4ed;
-      line-height: 1.6;
-    }
-
-    .categories-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 22px;
-    }
-
-    .category-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 175px;
-      padding: 25px;
-      background: rgba(5, 17, 39, 0.9);
-      border: 1px solid #b88b19;
-      border-radius: 12px;
-      text-decoration: none;
-      transition: transform 0.2s, border-color 0.2s;
-    }
-
-    .category-card:hover {
-      transform: translateY(-5px);
-      border-color: #f1c34b;
-    }
-
-    .category-card h3 {
-      color: white;
-      font-size: 23px;
-      margin: 0 0 12px;
-    }
-
-    .category-card p {
-      color: #b9c4d6;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .category-link {
-      color: #e0ad24;
-      font-weight: bold;
-      margin-top: 20px;
-    }
-
-    @media (max-width: 650px) {
-      .categories-header {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .categories-intro {
-        padding: 20px;
-      }
-    }
-  </style>
-    <!-- Curtain-reveal page transition - added 11/14/26 -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/transition.css') }}">
-    <script src="{{ url_for('static', filename='js/transition.js') }}" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/storefront.css') }}">
+  <!-- Curtain-reveal page transition - added 11/14/26 -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/transition.css') }}">
+  <script src="{{ url_for('static', filename='js/transition.js') }}" defer></script>
 </head>
 
 <body>
-  <main class="categories-container">
+  {% set current = 'categories' %}
+  {% include 'partials/shop_nav.html' %}
 
-    <a href="{{ url_for('storefront_pages_bp.storefront_home_page') }}"
-       class="back-link">
-      &#8249; BACK TO STOREFRONT
-    </a>
+  <section class="logo-search-section">
+    <h1 class="brand-title"><span class="gold">Show</span>time</h1>
+    <p class="brand-subtitle">Fashion Marketplace</p>
+    <p class="page-eyebrow">All Categories</p>
+    <p class="page-intro">Find your style. Pick a category to see the student brands that sell it.</p>
 
-    <div class="categories-header">
-      <div>
-        <h1 class="brand-title">
-          <span class="gold">Show</span>time
-        </h1>
-        <p class="brand-subtitle">Fashion Marketplace</p>
-      </div>
-
-      <h2 class="categories-heading">All Categories</h2>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search categories">
     </div>
+  </section>
 
-    <section class="categories-intro">
-      <h2>SHOP BY CATEGORY</h2>
-      <p>
-        Find your style by exploring fashion categories from
-        Hampton University's student-owned brands.
-      </p>
-    </section>
-
-    <section class="categories-grid" id="categoriesGrid">
-    </section>
-
+  <main class="page-content">
+    <section class="category-grid" id="categoriesGrid"></section>
   </main>
 
   <script>
+    // Must match the categories sellers can pick on Create Storefront
+    // (test_category_cards_match_the_categories_sellers_can_pick checks this).
     const categories = [
       ["Streetwear", "Bold everyday fashion and urban styles."],
       ["Vintage", "Classic finds and timeless fashion."],
@@ -169,29 +49,78 @@
     ];
 
     const grid = document.getElementById("categoriesGrid");
+    const searchInput = document.getElementById("searchInput");
+    const storefrontPage = "{{ url_for('storefront_pages_bp.storefront_home_page') }}";
+    let brandCounts = null;
 
-    categories.forEach(([name, description]) => {
-      const card = document.createElement("a");
-      card.className = "category-card";
+    // Built with textContent, never innerHTML, so nothing from the API runs as HTML.
+    function renderCategories() {
+      const query = searchInput.value.trim().toLowerCase();
+      const shown = categories.filter(([name, description]) =>
+        !query || name.toLowerCase().includes(query) || description.toLowerCase().includes(query));
 
-      // Sends the chosen category to the storefront page.
-      // We'll connect this to actual filtering next.
-      card.href = "{{ url_for('storefront_pages_bp.storefront_home_page') }}"
-        + "?category=" + encodeURIComponent(name);
+      if (!shown.length) {
+        const message = document.createElement("p");
+        message.className = "grid-message";
+        message.textContent = `No categories match "${searchInput.value.trim()}"`;
+        grid.replaceChildren(message);
+        return;
+      }
 
-      const heading = document.createElement("h3");
-      heading.textContent = name;
+      grid.replaceChildren(...shown.map(([name, description]) => {
+        const card = document.createElement("a");
+        card.className = "category-tile";
+        card.href = storefrontPage + "?category=" + encodeURIComponent(name);
 
-      const details = document.createElement("p");
-      details.textContent = description;
+        const heading = document.createElement("h3");
+        heading.className = "category-tile-name";
+        heading.textContent = name;
 
-      const link = document.createElement("span");
-      link.className = "category-link";
-      link.textContent = "EXPLORE CATEGORY →";
+        const details = document.createElement("p");
+        details.className = "category-tile-desc";
+        details.textContent = description;
 
-      card.append(heading, details, link);
-      grid.appendChild(card);
-    });
+        const foot = document.createElement("div");
+        foot.className = "category-tile-foot";
+
+        const count = document.createElement("span");
+        if (brandCounts) {
+          const n = brandCounts[name.toLowerCase()] || 0;
+          count.textContent = `${n} ${n === 1 ? "brand" : "brands"}`;
+        }
+
+        const link = document.createElement("span");
+        link.textContent = "Explore →";
+
+        foot.append(count, link);
+        card.append(heading, details, foot);
+        return card;
+      }));
+    }
+
+    // Count active storefronts per category (case-insensitive, like the storefront filter).
+    async function loadCounts() {
+      try {
+        const response = await fetch("/api/storefronts");
+        if (!response.ok) return;
+        const data = await response.json();
+        const stores = Array.isArray(data) ? data : [];
+        brandCounts = {};
+        stores.forEach(store => {
+          const cats = Array.isArray(store.categories)
+            ? store.categories
+            : String(store.categories || "").split(",");
+          new Set(cats.map(c => String(c).trim().toLowerCase()).filter(Boolean))
+            .forEach(c => { brandCounts[c] = (brandCounts[c] || 0) + 1; });
+        });
+        renderCategories();
+      } catch (_error) {}
+    }
+
+    searchInput.addEventListener("input", renderCategories);
+    renderCategories();
+    loadCounts();
   </script>
+  <script src="{{ url_for('static', filename='js/page_nav.js') }}"></script>
 </body>
 </html>

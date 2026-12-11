@@ -51,8 +51,16 @@ def search_listings():
 
     # Safe to use an f-string here: `where` and the ORDER BY come from
     # fixed strings above, and all user values are passed as parameters.
+    # storefront_name and image_url (the primary photo, else the first one) feed the
+    # product cards on New Drops and Hot - Obi Achebe 12/11/26
     sql = f"""
-        SELECT l.id, l.storefront_id, l.title AS name, l.price, l.created_at, COUNT(*) OVER() AS total
+        SELECT l.id, l.storefront_id, l.title AS name, l.price, l.created_at,
+               s.brand_name AS storefront_name,
+               (SELECT i.image_url FROM listing_images i
+                 WHERE i.listing_id = l.id
+                 ORDER BY i.is_primary DESC, i.id ASC
+                 LIMIT 1) AS image_url,
+               COUNT(*) OVER() AS total
         FROM listings l
         JOIN storefronts s ON s.id = l.storefront_id
         JOIN users u ON u.id = s.owner_id
@@ -77,6 +85,8 @@ def search_listings():
             "name": r["name"],
             "price": float(r["price"]) if r["price"] is not None else None,
             "created_at": r["created_at"].isoformat(),
+            "storefront_name": r.get("storefront_name"),
+            "image_url": r.get("image_url"),
         }
         for r in rows
     ]
