@@ -274,7 +274,7 @@ def upload_storefront_image():
         return jsonify({"error": "No file selected"}), 400
 
     # Only allow approved upload folders
-    allowed_folders = {"storefronts", "listings"}
+    allowed_folders = {"storefronts", "storefronts/logos", "storefronts/banners", "storefronts/previews", "listings"}
     folder = request.form.get("folder", "storefronts")
 
     if folder not in allowed_folders:
