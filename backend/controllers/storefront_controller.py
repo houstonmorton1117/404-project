@@ -285,7 +285,8 @@ def upload_storefront_image():
         "PNG": {"png"},
         "JPEG": {"jpg", "jpeg"},
         "GIF": {"gif"},
-        "WEBP": {"webp"}
+        "WEBP": {"webp"},
+        "AVIF": {"avif"}
     }
 
     try:
